@@ -89,8 +89,8 @@ class YoloSegmentor(private val context: Context) {
         // 2. Prepare output tensors
         // Output 0: Box coordinates + 80 class confidence scores + 32 mask coefficients [1, 116, 8400]
         val output0 = Array(1) { Array(116) { FloatArray(8400) } }
-        // Output 1: Prototype masks [1, 32, 160, 160]
-        val output1 = Array(1) { Array(32) { Array(160) { FloatArray(160) } } }
+        // Output 1: Prototype masks [1, 160, 160, 32] (converted layout format)
+        val output1 = Array(1) { Array(160) { Array(160) { FloatArray(32) } } }
 
         val outputs = mapOf(
             0 to output0,
@@ -164,7 +164,7 @@ class YoloSegmentor(private val context: Context) {
                 for (x in 0 until 160) {
                     var sum = 0f
                     for (i in 0 until 32) {
-                        sum += cand.maskCoeffs[i] * output1[0][i][y][x]
+                        sum += cand.maskCoeffs[i] * output1[0][y][x][i]
                     }
                     mask[y * 160 + x] = sigmoid(sum)
                 }

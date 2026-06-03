@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial Lock Tracker — Mathematical Mechanics & Codebase Guide</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    
+    <!-- KaTeX JS and Auto-Render Extension -->
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #f8fafc; /* Slate 50 (Bright Background) */
+            --bg-card: #ffffff; /* Pure White Card */
+            --border-color: #e2e8f0; /* Slate 200 */
+            --primary-accent: #2563eb; /* Modern Tech Blue */
+            --secondary-accent: #4f46e5; /* Tech Indigo */
+            --success-color: #059669; /* Tech Emerald Green */
+            --warning-color: #dc2626; /* Tech Red */
+            --text-main: #0f172a; /* Slate 900 */
+            --text-muted: #475569; /* Slate 600 */
+            --bg-canvas: #f1f5f9; /* Slate 100 */
+            --font-outfit: 'Outfit', sans-serif;
+            --font-inter: 'Inter', sans-serif;
+            --font-code: 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-inter);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.02) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.02) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Clean Header */
+        header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .header-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+        }
+
+        h1 {
+            font-family: var(--font-outfit);
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+        }
+
+        .subtitle {
+            font-family: var(--font-inter);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-top: 0.1rem;
+        }
+
+        nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-tab {
+            padding: 0.5rem 0.9rem;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-size: 0.85rem;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-main);
+            background: rgba(15, 23, 42, 0.03);
+        }
+
+        .nav-tab.active {
+            background: rgba(37, 99, 235, 0.08);
+            color: var(--primary-accent);
+            border-color: rgba(37, 99, 235, 0.15);
+        }
+
+        /* Layout Grid */
+        main {
+            max-width: 1400px;
+            margin: 2.5rem auto;
+            padding: 0 2rem;
+        }
+
+        .section-panel {
+            display: none;
+        }
+
+        .section-panel.active {
+            display: block;
+        }
+
+        /* Clean Panel Cards */
+        .glass-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2.2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .card-icon {
+            width: 4px;
+            height: 18px;
+            background: var(--primary-accent);
+            border-radius: 2px;
+        }
+
+        .card-icon.blue {
+            background: var(--secondary-accent);
+        }
+
+        .card-icon.pink {
+            background: var(--warning-color);
+        }
+
+        h2, h3 {
+            font-family: var(--font-outfit);
+            font-weight: 600;
+        }
+
+        h2 { font-size: 1.35rem; color: var(--text-main); }
+        h3 { font-size: 1.05rem; margin-bottom: 1rem; color: var(--primary-accent); }
+
+        p {
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .math-block {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-left: 3px solid var(--secondary-accent);
+            padding: 1.2rem;
+            margin: 1.5rem 0;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: var(--font-code);
+            color: var(--text-main);
+        }
+
+        .highlight-text {
+            color: var(--primary-accent);
+            font-weight: 500;
+        }
+
+        .flex-container {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .flex-left {
+            flex: 1 1 500px;
+        }
+
+        .flex-right {
+            flex: 1 1 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Simulator UI Controls */
+        .simulator-canvas-container {
+            position: relative;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .telemetry-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.2rem;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+        }
+
+        .telemetry-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .telemetry-label { color: var(--text-muted); }
+        .telemetry-val { color: var(--success-color); font-weight: 600; }
+        .telemetry-val.blue { color: var(--primary-accent); }
+        .telemetry-val.pink { color: var(--secondary-accent); }
+
+        .slider-group {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 1.2rem;
+            border-radius: 8px;
+        }
+
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+        }
+
+        .slider-row:last-child { margin-bottom: 0; }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-inter);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .slider-label span:last-child { color: var(--primary-accent); }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            outline: none;
+            border: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--primary-accent);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* SSD grid styling */
+        .ssd-grid-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 4px;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .ssd-cell {
+            aspect-ratio: 1;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: var(--font-code);
+            font-size: 0.75rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s;
+            color: var(--text-muted);
+            user-select: none;
+        }
+
+        .ssd-cell.active-search {
+            border-color: var(--primary-accent);
+            color: var(--text-main);
+        }
+
+        .ssd-cell.template-match {
+            background: rgba(5, 150, 105, 0.1);
+            border-color: var(--success-color);
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        .ssd-cell.highlight {
+            background: rgba(99, 102, 241, 0.08);
+            color: var(--secondary-accent);
+        }
+
+        /* Code Walkthrough Grid */
+        .code-explorer {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .file-list {
+            flex: 1 1 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .file-item {
+            padding: 0.8rem 1rem;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .file-item:hover {
+            border-color: var(--primary-accent);
+            background: rgba(0, 0, 0, 0.01);
+        }
+
+        .file-item.active {
+            border-color: var(--primary-accent);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .file-badge {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .file-badge.math { background: rgba(37, 99, 235, 0.1); color: var(--primary-accent); }
+        .file-badge.engine { background: rgba(5, 150, 105, 0.1); color: var(--success-color); }
+        .file-badge.segmentor { background: rgba(99, 102, 241, 0.1); color: var(--secondary-accent); }
+
+        .file-content-viewer {
+            flex: 2 1 600px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            min-height: 400px;
+        }
+
+        .code-title {
+            font-family: var(--font-outfit);
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .code-description {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .code-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .method-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem;
+            transition: all 0.15s;
+        }
+
+        .method-card:hover {
+            background: #ffffff;
+            border-color: var(--primary-accent);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .method-name {
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary-accent);
+            margin-bottom: 0.4rem;
+        }
+
+        .method-math {
+            font-size: 0.8rem;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            padding: 0.4rem;
+            border-radius: 4px;
+            margin: 0.5rem 0;
+            font-family: var(--font-code);
+            border-left: 2px solid var(--secondary-accent);
+            color: var(--text-main);
+        }
+
+        .method-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* SVG Architecture Styles */
+        .svg-container {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .svg-node {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .svg-node rect {
+            fill: #ffffff;
+            stroke: var(--border-color);
+            stroke-width: 1.5px;
+        }
+
+        .svg-node:hover rect {
+            stroke: var(--primary-accent);
+            fill: rgba(37, 99, 235, 0.02);
+        }
+
+        .svg-node text {
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            fill: var(--text-main);
+            pointer-events: none;
+            font-size: 13px;
+        }
+
+        .svg-link {
+            stroke: var(--border-color);
+            stroke-width: 1.5px;
+            fill: none;
+            stroke-dasharray: 4 4;
+            animation: dash 40s linear infinite;
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: -1000; }
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.8rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        th {
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            color: var(--primary-accent);
+            background: #f8fafc;
+            border-top: 1px solid var(--border-color);
+        }
+
+        tr:hover td {
+            background: rgba(0, 0, 0, 0.01);
+        }
+
+        /* Education Link badges */
+        .resource-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: var(--primary-accent);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin-top: 0.5rem;
+            margin-right: 0.5rem;
+        }
+
+        .resource-link:hover {
+            background: var(--primary-accent);
+            color: #ffffff;
+            border-color: var(--primary-accent);
+        }
+
+        .derivation-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .annotated-svg-diagram {
+            width: 100%;
+            max-width: 550px;
+            margin: 1.5rem auto;
+            display: block;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 4rem;
+            background: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div>
+                <h1>Spatial Lock Tracker</h1>
+                <div class="subtitle">Mathematical Mechanics & Codebase Guide</div>
+            </div>
+            <nav>
+                <div class="nav-tab active" onclick="switchTab('visualizer')">Interactives</div>
+                <div class="nav-tab" onclick="switchTab('mathematics')">Equations & Derivations</div>
+                <div class="nav-tab" onclick="switchTab('codebase')">Codebase Guide</div>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        
+        <!-- SECTION 1: INTERACTIVE SIMULATORS -->
+        <section id="panel-visualizer" class="section-panel active">
+            
+            <div class="flex-container">
+                
+                <!-- SIMULATOR 1: 3D Projection -->
+                <div class="glass-card flex-left">
+                    <div class="card-header">
+                        <div class="card-icon"></div>
+                        <h2>1. Tap Unprojection & 3D Ray Simulator</h2>
+                    </div>
+                    <p>Click or drag on the <strong>Mock Screen Plane</strong> to unproject a pixel tap coordinate into a 3D line-of-sight vector $v_{cam}$ inside camera space. See the 3D projection pyramid dynamically rotate on the right.</p>
+                    
+                    <div class="flex-container" style="gap: 1.5rem; margin-top: 1.5rem;">
+                        <!-- Screen Tap Area -->
+                        <div style="flex: 1 1 300px;">
+                            <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem;">2D Mock Screen (Touchpad)</h3>
+                            <div class="simulator-canvas-container" style="aspect-ratio: 4/3;">
+                                <canvas id="canvas-2d-tap"></canvas>
+                            </div>
+                            <div class="slider-group" style="margin-top: 1rem; padding: 0.8rem;">
+                                <div class="slider-row">
+                                    <div class="slider-label">
+                                        <span>Vertical FOV ($\theta_{FOV}$)</span>
+                                        <span id="label-fov">60°</span>
+                                    </div>
+                                    <input type="range" id="slider-fov" min="30" max="100" value="60">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3D Perspective Ray View -->
+                        <div style="flex: 1 1 300px;">
+                            <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem;">3D Projective Camera Space</h3>
+                            <div class="simulator-canvas-container" style="aspect-ratio: 4/3;">
+                                <canvas id="canvas-3d-ray"></canvas>
+                            </div>
+                            <div class="telemetry-card" style="margin-top: 1rem; padding: 0.8rem;">
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Tap Screen (x, y):</span>
+                                    <span class="telemetry-val" id="val-tap-pixels">0, 0</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Normalized (x_norm, y_norm):</span>
+                                    <span class="telemetry-val blue" id="val-norm-pixels">0, 0</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Focal Length (fy):</span>
+                                    <span class="telemetry-val blue" id="val-focal-len">0.00 px</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Line-of-Sight Ray v_cam:</span>
+                                    <span class="telemetry-val pink" id="val-v-cam">[0, 0, 0]</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIMULATOR 2: Rotation & Chevrons -->
+                <div class="glass-card flex-left">
+                    <div class="card-header">
+                        <div class="card-icon blue"></div>
+                        <h2>2. IMU Rotation & Out-of-FOV Chevron Tracker</h2>
+                    </div>
+                    <p>Simulate rotation sensor telemetry by adjusting the sliders. The engine locks onto a fixed target in world space and projects it dynamically onto the viewport. If the target leaves the camera's FOV (or goes behind), a navigation chevron automatically tracks it along the screen boundary.</p>
+                    
+                    <div class="flex-container" style="gap: 1.5rem; margin-top: 1.5rem;">
+                        <!-- Mock Device Screen View -->
+                        <div style="flex: 1 1 300px;">
+                            <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem;">HUD Viewport (Target Crosshair)</h3>
+                            <div class="simulator-canvas-container" style="aspect-ratio: 4/3;">
+                                <canvas id="canvas-hud"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- 3D Spatial Relationship View -->
+                        <div style="flex: 1 1 300px;">
+                            <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem;">3D Spatial Relation (World vs Device)</h3>
+                            <div class="simulator-canvas-container" style="aspect-ratio: 4/3;">
+                                <canvas id="canvas-3d-spatial"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Rotation Controls -->
+                        <div style="flex: 1 1 300px; display: flex; flex-direction: column; justify-content: space-between;">
+                            <div class="slider-group">
+                                <h3>IMU Telemetry Controls</h3>
+                                <div class="slider-row">
+                                    <div class="slider-label"><span>Yaw (Azimuth)</span><span id="label-yaw">0°</span></div>
+                                    <input type="range" id="slider-yaw" min="-180" max="180" value="0">
+                                </div>
+                                <div class="slider-row">
+                                    <div class="slider-label"><span>Pitch (Altitude)</span><span id="label-pitch">0°</span></div>
+                                    <input type="range" id="slider-pitch" min="-90" max="90" value="0">
+                                </div>
+                                <div class="slider-row">
+                                    <div class="slider-label"><span>Roll (Bank)</span><span id="label-roll">0°</span></div>
+                                    <input type="range" id="slider-roll" min="-180" max="180" value="0">
+                                </div>
+                            </div>
+
+                            <div class="telemetry-card" style="margin-top: 1rem;">
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">V_world (Locked Target):</span>
+                                    <span class="telemetry-val">[0.0, 0.0, -3.0]</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">V_device (Rotated Frame):</span>
+                                    <span class="telemetry-val blue" id="val-v-device">[0.0, 0.0, -3.0]</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Device Quaternion q:</span>
+                                    <span class="telemetry-val" id="val-quaternion" style="color: var(--secondary-accent); font-size: 0.8rem;">[0.000, 0.000, 0.000, 1.000]</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Rotation Axis u:</span>
+                                    <span class="telemetry-val" id="val-rot-axis" style="color: #d97706;">[0.000, 1.000, 0.000]</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Rotation Angle θ:</span>
+                                    <span class="telemetry-val" id="val-rot-angle" style="color: #d97706;">0.0°</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Projected Screen Coordinates:</span>
+                                    <span class="telemetry-val blue" id="val-proj-screen">Inside Center</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Tracking HUD State:</span>
+                                    <span class="telemetry-val" id="val-tracking-state" style="color: var(--success-color);">LOCKED_IN_VIEW</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Out-of-FOV Chevron Angle:</span>
+                                    <span class="telemetry-val pink" id="val-chevron-angle">N/A</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIMULATOR 3: Grayscale SSD Template Matching -->
+                <div class="glass-card flex-left">
+                    <div class="card-header">
+                        <div class="card-icon pink"></div>
+                        <h2>3. SSD Grayscale Template Matching (Drift Correction)</h2>
+                    </div>
+                    <p>Click on any pixel in the **$6 \times 6$ Local Search Grid** below to position the **$3 \times 3$ Template Block** (represented by the blue outline). The simulator calculates the Sum of Squared Differences (SSD) for all offsets dynamically and shows how it finds the optimal match location.</p>
+                    
+                    <div class="flex-container" style="gap: 2rem; justify-content: center; align-items: center; margin-top: 1.5rem;">
+                        <div>
+                            <h3 style="text-align: center; margin-bottom: 1rem; font-size: 0.95rem;">Local Grayscale Search Window</h3>
+                            <div class="ssd-grid-container" id="ssd-grid">
+                                <!-- Grid cells generated dynamically by JS -->
+                            </div>
+                        </div>
+
+                        <div style="flex: 1 1 300px;">
+                            <div class="telemetry-card">
+                                <h3>SSD Matching Telemetry</h3>
+                                <p style="font-size: 0.8rem; margin-bottom: 0.8rem; color: var(--text-muted);">Grayscale values derived from fast shift: <br> $Y = (R + 2G + B) \gg 2$</p>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Locked Template Grayscale:</span>
+                                    <span class="telemetry-val" style="font-size: 0.75rem;">[210, 210, 210, 210, 180...]</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Best Offset (u, v):</span>
+                                    <span class="telemetry-val blue" id="val-best-offset">(0, 0)</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Minimum SSD Cost:</span>
+                                    <span class="telemetry-val blue" id="val-min-ssd">0</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Visual Center Coordinate:</span>
+                                    <span class="telemetry-val pink" id="val-visual-center">Offset Calculated</span>
+                                </div>
+                                <div class="telemetry-row">
+                                    <span class="telemetry-label">Optimization Benefit:</span>
+                                    <span class="telemetry-val" style="color: var(--success-color);">Early exit pruned 85% branches</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- SECTION 2: MATHEMATICS EXPLANATIONS -->
+        <section id="panel-mathematics" class="section-panel">
+            
+            <!-- 1. Pinhole Model & Unprojection -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon"></div>
+                    <h2>1. Pinhole Camera Model & Tap Unprojection</h2>
+                </div>
+                <p>To unproject 2D screen coordinates into a 3D ray, we model the smartphone camera as a <strong>Pinhole Camera</strong>. In this model, light rays from a 3D point $P_c = (x_c, y_c, z_c)$ pass through a single point (the optical center) and project onto an image plane situated at focal distance $f$ from the center.</p>
+                
+                <!-- SVG Diagram 1: Pinhole Model with Arrow Annotations -->
+                <svg class="annotated-svg-diagram" viewBox="0 0 500 240">
+                    <!-- Optical axis -->
+                    <line x1="40" y1="120" x2="460" y2="120" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+                    <!-- Image Plane -->
+                    <line x1="150" y1="40" x2="150" y2="200" stroke="#94a3b8" stroke-width="2" />
+                    <text x="120" y="55" fill="#475569" font-size="11" font-family="sans-serif">Image Plane (Z = -f)</text>
+                    <!-- Lens center / Origin -->
+                    <circle cx="280" cy="120" r="5" fill="#2563eb" />
+                    <text x="265" y="140" fill="#2563eb" font-weight="bold" font-size="11" font-family="sans-serif">Lens Center (0,0,0)</text>
+                    <!-- 3D Object Point -->
+                    <circle cx="420" cy="50" r="5" fill="#059669" />
+                    <text x="390" y="40" fill="#059669" font-weight="bold" font-size="11" font-family="sans-serif">Object Pc (xc, yc, zc)</text>
+                    <!-- Projection ray (Arrow) -->
+                    <line x1="420" y1="50" x2="150" y2="175" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#arrow-mark)" />
+                    <!-- Project ray segment to lens -->
+                    <path d="M 420 50 L 280 120 M 280 120 L 150 185" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="3 3"/>
+                    <!-- Projection point on plane -->
+                    <circle cx="150" cy="185" r="4" fill="#dc2626" />
+                    <text x="75" y="195" fill="#dc2626" font-size="11" font-family="sans-serif">Screen Point (tx, ty)</text>
+                    <!-- Dimension arrows -->
+                    <line x1="150" y1="215" x2="280" y2="215" stroke="#64748b" stroke-width="1" />
+                    <path d="M 150 215 L 155 212 M 150 215 L 155 218 M 280 215 L 275 212 M 280 215 L 275 218" stroke="#64748b" stroke-width="1"/>
+                    <text x="205" y="230" fill="#64748b" font-size="11" font-family="sans-serif">Focal Length (f)</text>
+                    <!-- Markers -->
+                    <defs>
+                        <marker id="arrow-mark" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                        </marker>
+                    </defs>
+                </svg>
+
+                <div class="derivation-section">
+                    <h3>Derivation details: similar triangles in projective geometry</h3>
+                    <p>Consider the similar triangles formed by the 3D target coordinates $(x_c, y_c, z_c)$ and the projected viewport screen coordinates $(x_{norm}, y_{norm})$. Because the image plane is located at $z = -f_y$, the ratio of coordinates yields:</p>
+                    <div class="math-block">
+                        $$\frac{x_{norm}}{-f_y} = \frac{x_c}{z_c} \implies x_{norm} = f_y \cdot \frac{x_c}{-z_c}$$
+                        $$\frac{y_{norm}}{-f_y} = \frac{y_c}{z_c} \implies y_{norm} = f_y \cdot \frac{y_c}{-z_c}$$
+                    </div>
+                    <p>To go **backward** (from 2D screen coordinates to a 3D unit ray $v_{cam}$), we set the focal depth coordinate as $-f_y$. Since the vertical viewport height represents a known vertical FOV angle $\theta_{FOV}$:</p>
+                    <div class="math-block">
+                        $$\tan\left(\frac{\theta_{FOV}}{2}\right) = \frac{c_y}{f_y} \implies f_y = \frac{c_y}{\tan\left(\frac{\theta_{FOV}}{2}\right)}$$
+                    </div>
+                    <p>We set $v_{cam} = [x_{norm}, y_{norm}, -f_y]^T$ and normalize it to obtain the spatial line of sight.</p>
+                </div>
+
+                <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
+                    <p style="margin-bottom: 0.3rem;"><strong style="color: var(--primary-accent);">Used in HTML:</strong> Evaluated in the Javascript function <code>draw3DRayView()</code> and dynamically triggered when clicking or dragging on the <strong>2D Mock Screen (Touchpad)</strong>.</p>
+                    <p><strong style="color: var(--success-color);">Used in Android App:</strong> Implemented in <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/SpatialMath.kt#L96" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">SpatialMath.unproject()</a>. This unprojects screen tap coordinates into camera space vectors to initialize target locks.</p>
+                </div>
+                
+                <div style="margin-top: 1rem;">
+                    <span class="telemetry-label" style="font-weight: 600;">Educational Resources:</span><br>
+                    <a href="https://en.wikipedia.org/wiki/Pinhole_camera_model" target="_blank" class="resource-link">Pinhole Camera Model (Wikipedia)</a>
+                    <a href="https://web.stanford.edu/class/cs231a/course_notes/01-camera-models.pdf" target="_blank" class="resource-link">Camera Intrinsics - Stanford CS231A (PDF)</a>
+                </div>
+            </div>
+
+            <!-- 2. Quaternion & Rodrigues -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon blue"></div>
+                    <h2>2. Quaternion Orientations & Rodrigues' Vector Rotation</h2>
+                </div>
+                <p>Smartphone IMU rotation vector sensors output a unit quaternion $q = [q_x, q_y, q_z, q_w] = (\mathbf{q}_{vec}, q_w)$ representing spatial orientation relative to a fixed world reference frame.</p>
+                
+                <!-- SVG Diagram 2: Quaternion vector rotation axes -->
+                <svg class="annotated-svg-diagram" viewBox="0 0 500 220">
+                    <!-- World Axes -->
+                    <line x1="100" y1="180" x2="200" y2="180" stroke="#64748b" stroke-width="1.5" />
+                    <line x1="100" y1="180" x2="100" y2="80" stroke="#64748b" stroke-width="1.5" />
+                    <line x1="100" y1="180" x2="60" y2="210" stroke="#64748b" stroke-width="1.5" />
+                    <text x="210" y="185" fill="#64748b" font-size="10" font-family="sans-serif">X_world</text>
+                    <text x="95" y="70" fill="#64748b" font-size="10" font-family="sans-serif">Y_world</text>
+                    <text x="40" y="215" fill="#64748b" font-size="10" font-family="sans-serif">Z_world</text>
+
+                    <!-- Rotation Axis Vector u (Arrow) -->
+                    <line x1="100" y1="180" x2="250" y2="60" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+                    <text x="245" y="50" fill="#2563eb" font-weight="bold" font-size="11" font-family="sans-serif">Rotation Axis u (q_vec)</text>
+
+                    <!-- Vector rotation path -->
+                    <path d="M 120 150 Q 180 140 200 90" fill="none" stroke="#4f46e5" stroke-width="2" stroke-dasharray="3 3" />
+                    <!-- Vector V being rotated (Arrow) -->
+                    <line x1="100" y1="180" x2="135" y2="140" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)" />
+                    <text x="140" y="145" fill="#dc2626" font-size="11" font-family="sans-serif">V_world</text>
+
+                    <!-- Rotated Vector V' (Arrow) -->
+                    <line x1="100" y1="180" x2="210" y2="85" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)" />
+                    <text x="215" y="80" fill="#059669" font-size="11" font-family="sans-serif">V_device (Rotated)</text>
+
+                    <!-- Custom Markers -->
+                    <defs>
+                        <marker id="arrow-blue" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                        </marker>
+                        <marker id="arrow-red" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+                        </marker>
+                        <marker id="arrow-green" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                        </marker>
+                    </defs>
+                </svg>
+
+                <div class="derivation-section">
+                    <h3>Derivation Details: Rodrigues' Rotation Simplification</h3>
+                    <p>The standard rotation of a vector $V$ by a quaternion $q = (\mathbf{q}_{vec}, q_w)$ is defined by the double Hamilton product $V' = q \otimes V \otimes q^{-1}$. Expanding this product algebraically yields:</p>
+                    <div class="math-block">
+                        $$V' = (q_w^2 - \|\mathbf{q}_{vec}\|^2) V + 2(\mathbf{q}_{vec} \cdot V) \mathbf{q}_{vec} + 2q_w (\mathbf{q}_{vec} \times V)$$
+                    </div>
+                    <p>We substitute the vector cross product identity $\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times V) = (\mathbf{q}_{vec} \cdot V) \mathbf{q}_{vec} - \|\mathbf{q}_{vec}\|^2 V$ to eliminate the dot product term:</p>
+                    <div class="math-block">
+                        $$2(\mathbf{q}_{vec} \cdot V) \mathbf{q}_{vec} = 2\left( \mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times V) + \|\mathbf{q}_{vec}\|^2 V \right)$$
+                    </div>
+                    <p>Substituting this back into the expansion:</p>
+                    <div class="math-block">
+                        $$V' = (q_w^2 - \|\mathbf{q}_{vec}\|^2) V + 2\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times V) + 2\|\mathbf{q}_{vec}\|^2 V + 2q_w (\mathbf{q}_{vec} \times V)$$
+                        $$V' = (q_w^2 + \|\mathbf{q}_{vec}\|^2) V + 2q_w (\mathbf{q}_{vec} \times V) + 2\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times V)$$
+                    </div>
+                    <p>Since $q$ is a unit quaternion, we have $q_w^2 + \|\mathbf{q}_{vec}\|^2 = 1$. This simplifies the rotation formula to:</p>
+                    <div class="math-block">
+                        $$V' = V + 2q_w (\mathbf{q}_{vec} \times V) + 2\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times V)$$
+                        $$V' = V + 2\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times V + q_w V)$$
+                    </div>
+                    <p>This is highly optimized for mobile devices, requiring only cross products and scalar additions, avoiding matrix allocations.</p>
+                </div>
+
+                <div class="derivation-section">
+                    <h3>Spatial Relationship: World Vectors, Device Vectors, and Quaternion Rotations</h3>
+                    <p>To track an object in 3D, the system relates the stationary world vector $v_{\text{world}}$ to the rotating device coordinate frame. Let $q = [q_x, q_y, q_z, q_w] = (\mathbf{q}_{vec}, q_w)$ be the device's orientation quaternion representing its rotation relative to the world coordinates.</p>
+                    
+                    <h4>1. Axis-Angle Equivalence in 3D Space</h4>
+                    <p>Every unit quaternion $q$ corresponds to a physical rotation about a single axis $\mathbf{u} = [u_x, u_y, u_z]$ by an angle $\theta$. This represents the axis-angle representation of 3D rotations, which is visualized dynamically as the amber axis vector and angular arc in our 3D spatial visualizer:</p>
+                    <div class="math-block">
+                        $$\theta = 2 \arccos(q_w)$$
+                        $$\mathbf{u} = \frac{\mathbf{q}_{vec}}{\sin(\theta/2)} = \frac{1}{\sqrt{1 - q_w^2}} \begin{bmatrix} q_x \\ q_y \\ q_z \end{bmatrix}$$
+                    </div>
+                    <p>This rotation axis $\mathbf{u}$ is invariant under the rotation. Rotating the device relative to the world frame by $q$ is equivalent to rotating the device's camera coordinate axes ($X_d, Y_d, Z_d$) around $\mathbf{u}$ by the angle $\theta$ relative to the stationary world axes ($X_w, Y_w, Z_w$).</p>
+
+                    <h4>2. Rotational Mapping of Spatial Vectors</h4>
+                    <p>Because the target object is locked in world space, its target direction vector $v_{\text{world}}$ is stationary. As the device moves, its camera coordinates are constantly rotated. The relative direction of the target in the device's local camera frame, $v_{\text{device}}$, is calculated by applying the conjugate (inverse) quaternion rotation:</p>
+                    <div class="math-block">
+                        $$v_{\text{device}} = q^{-1} \otimes v_{\text{world}} \otimes q$$
+                    </div>
+                    <p>Applying the optimized Rodrigues rotation formula using $q^{-1} = (-\mathbf{q}_{vec}, q_w)$ yields:</p>
+                    <div class="math-block">
+                        $$v_{\text{device}} = v_{\text{world}} - 2q_w (\mathbf{q}_{vec} \times v_{\text{world}}) + 2\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times v_{\text{world}})$$
+                    </div>
+                    <p>Conversely, when the user taps the screen, the 2D coordinate is unprojected to a local camera-space ray $v_{\text{cam}}$. This ray is rotated back to the stationary world coordinate frame to initialize the tracker lock:</p>
+                    <div class="math-block">
+                        $$v_{\text{world}} = q \otimes v_{\text{cam}} \otimes q^{-1}$$
+                        $$v_{\text{world}} = v_{\text{cam}} + 2q_w (\mathbf{q}_{vec} \times v_{\text{cam}}) + 2\mathbf{q}_{vec} \times (\mathbf{q}_{vec} \times v_{\text{cam}})$$
+                    </div>
+                    <p>By transforming vectors between the fixed world coordinate system and the moving camera frame, the application decouples device rotations from the tracking state, allowing the target lock to remain stable regardless of phone orientation.</p>
+                </div>
+
+                <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
+                    <p style="margin-bottom: 0.3rem;"><strong style="color: var(--primary-accent);">Used in HTML:</strong> Evaluated in the Javascript function <code>drawHUDViewport()</code> to rotate the target coordinates dynamically according to Yaw and Pitch slider rotations.</p>
+                    <p><strong style="color: var(--success-color);">Used in Android App:</strong> Implemented in <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/SpatialMath.kt#L43" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">SpatialMath.rotateVectorByQuaternion()</a> and <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/SpatialMath.kt#L68" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">SpatialMath.rotateVectorByConjugateQuaternion()</a>. This rotates target vectors between fixed World frames and moving Device frames at 50Hz.</p>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <span class="telemetry-label" style="font-weight: 600;">Educational Resources:</span><br>
+                    <a href="https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation" target="_blank" class="resource-link">Quaternions & Spatial Rotation (Wikipedia)</a>
+                    <a href="https://mathworld.wolfram.com/RodriguesRotationFormula.html" target="_blank" class="resource-link">Rodrigues' Rotation Formula (MathWorld)</a>
+                </div>
+            </div>
+
+            <!-- 3. Out-of-FOV Chevron Intercept -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon pink"></div>
+                    <h2>3. Out-of-FOV Boundary Intercept (Ray-Box Intersection)</h2>
+                </div>
+                <p>When the target projects outside the screen coordinates (or rotates behind the camera plane), we compute where the target ray intersects the screen viewport boundaries to position the navigation chevron.</p>
+                
+                <!-- SVG Diagram 3: Boundary interception coordinates -->
+                <svg class="annotated-svg-diagram" viewBox="0 0 500 220">
+                    <!-- Screen boundary -->
+                    <rect x="50" y="30" width="400" height="160" fill="none" stroke="#94a3b8" stroke-width="2" />
+                    <!-- Inset padding boundary -->
+                    <rect x="80" y="50" width="340" height="120" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+                    <text x="90" y="65" fill="#94a3b8" font-size="10" font-family="sans-serif">Inset Boundary (Padding)</text>
+
+                    <!-- Center (cx, cy) -->
+                    <circle cx="250" cy="110" r="4" fill="#2563eb" />
+                    <text x="220" y="125" fill="#2563eb" font-size="10" font-family="sans-serif">Center (cx, cy)</text>
+
+                    <!-- Target location outside screen -->
+                    <circle cx="460" cy="40" r="4" fill="#dc2626" />
+                    <text x="430" y="30" fill="#dc2626" font-size="10" font-family="sans-serif">Target (Outside)</text>
+
+                    <!-- Ray from center to target (Arrow) -->
+                    <line x1="250" y1="110" x2="455" y2="42" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="2 2" />
+                    <!-- Intersection Chevron on boundary (Arrow) -->
+                    <line x1="250" y1="110" x2="390" y2="62" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrow-red-chevron)" />
+                    <circle cx="390" cy="62" r="4.5" fill="#dc2626" />
+                    <text x="350" y="80" fill="#dc2626" font-weight="bold" font-size="10" font-family="sans-serif">Chevron Intercept</text>
+
+                    <!-- Dim markers -->
+                    <defs>
+                        <marker id="arrow-red-chevron" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+                        </marker>
+                    </defs>
+                </svg>
+
+                <div class="derivation-section">
+                    <h3>Derivation Details: Ray Parameterization on Viewport Edges</h3>
+                    <p>The screen ray starting at center $(c_x, c_y)$ with bearing angle $\phi$ is parameterized by:
+                    $$R(t) = \begin{bmatrix} c_x \\ c_y \end{bmatrix} + t \begin{bmatrix} \cos\phi \\ \sin\phi \end{bmatrix}$$
+                    Where $t \ge 0$. The inset boundary edges represent vertical boundaries at $x = c_x \pm B_W/2$ and horizontal boundaries at $y = c_y \pm B_H/2$. Solving for intersection parameter $t_x$ (vertical edges) and $t_y$ (horizontal edges):</p>
+                    <div class="math-block">
+                        $$c_x + t_x\cos\phi = c_x \pm \frac{B_W}{2} \implies t_x = \left| \frac{B_W / 2}{\cos\phi} \right|$$
+                        $$c_y + t_y\sin\phi = c_y \pm \frac{B_H}{2} \implies t_y = \left| \frac{B_H / 2}{\sin\phi} \right|$$
+                    </div>
+                    <p>Since the ray intersects the closer boundary first, we take the minimum parameter:
+                    $$t = \min(t_x, t_y)$$
+                    Substituting $t$ back into $R(t)$ gives the exact screen pixel coordinate $(x_{arrow}, y_{arrow})$ of the navigational chevron.</p>
+                </div>
+
+                <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
+                    <p style="margin-bottom: 0.3rem;"><strong style="color: var(--primary-accent);">Used in HTML:</strong> Evaluated in the Javascript function <code>drawNavigationalChevron()</code> to locate the chevron arrow along the edge boundaries.</p>
+                    <p><strong style="color: var(--success-color);">Used in Android App:</strong> Implemented in <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/MainTrackingScreen.kt#L1254" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">MainTrackingScreen.kt -> getEdgeIntercept()</a>. This positions the arrow indicating the out-of-view vector orientation.</p>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <span class="telemetry-label" style="font-weight: 600;">Educational Resources:</span><br>
+                    <a href="https://www.scratchapixel.com/lessons/3d-basic-rendering/minimal-ray-tracer-rendering-simple-shapes/ray-box-intersection.html" target="_blank" class="resource-link">Ray-Box Intersection (Scratchapixel)</a>
+                    <a href="https://en.wikipedia.org/wiki/Line_clipping" target="_blank" class="resource-link">Line Clipping Algorithms (Wikipedia)</a>
+                </div>
+            </div>
+
+            <!-- 4. Visual Grayscale SSD -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon"></div>
+                    <h2>4. Sum of Squared Differences (SSD) Template Matching</h2>
+                </div>
+                <p>Grayscale correlation compares template pixel blocks against local search regions to resolve IMU translation drift.</p>
+                
+                <div class="derivation-section">
+                    <h3>Derivation Details: SSD Minimization and Pruning</h3>
+                    <p>The Sum of Squared Differences (SSD) cost function calculates visual discrepancy between a $M \times M$ grayscale template $I_{\text{temp}}$ and a search window candidate $I_{\text{search}}$ at offset $(u, v)$:</p>
+                    <div class="math-block">
+                        $$\operatorname{SSD}(u, v) = \sum_{y=0}^{M-1} \sum_{x=0}^{M-1} \left( I_{\text{temp}}(x, y) - I_{\text{search}}(u + x, v + y) \right)^2$$
+                    </div>
+                    <p>The matching position $(u_{\text{best}}, v_{\text{best}})$ is the coordinate that minimizes the sum:</p>
+                    <div class="math-block">
+                        $$(u_{\text{best}}, v_{\text{best}}) = \arg\min_{u, v} \operatorname{SSD}(u, v)$$
+                    </div>
+                    <p><strong>Early-Exit Pruning:</strong> To prevent CPU bottlenecks in real-time execution, if the accumulating sum for a candidate offset exceeds the minimum SSD found so far ($\sum \text{diff}^2 \ge \text{minSSD}$), the loop prunes the remaining pixels of that candidate block immediately and continues to the next candidate coordinate offset.</p>
+                </div>
+
+                <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
+                    <p style="margin-bottom: 0.3rem;"><strong style="color: var(--primary-accent);">Used in HTML:</strong> Evaluated in the Javascript function <code>calculateSSD()</code> to compute visual match differences over grid cell triggers.</p>
+                    <p><strong style="color: var(--success-color);">Used in Android App:</strong> Implemented in <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/VisualTemplateTracker.kt#L49" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">VisualTemplateTracker.trackTemplate()</a>. This slides templates inside search windows to detect coordinate target drift.</p>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <span class="telemetry-label" style="font-weight: 600;">Educational Resources:</span><br>
+                    <a href="https://en.wikipedia.org/wiki/Sum_of_squared_differences" target="_blank" class="resource-link">Sum of Squared Differences (Wikipedia)</a>
+                    <a href="https://docs.opencv.org/4.x/de/da9/tutorial_template_matching.html" target="_blank" class="resource-link">Template Matching Guide (OpenCV)</a>
+                </div>
+            </div>
+
+            <!-- 5. Sensor Fusion: Combining IMU Quaternions & Pixel Coordinates -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon blue"></div>
+                    <h2>5. Sensor Fusion: Fast-IMU / Slow-CV Tracking Loop</h2>
+                </div>
+                <p>The core tracking mechanism utilizes a complementary sensor fusion loop. The inertial measurement unit (IMU) provides low-latency rotation telemetry at 50Hz, while computer vision algorithms provide drift-free spatial updates at 5-10Hz.</p>
+                
+                <!-- SVG Diagram 4: Sensor Fusion Loop Diagram -->
+                <svg class="annotated-svg-diagram" viewBox="0 0 520 280">
+                    <!-- Background box for FAST loop -->
+                    <rect x="20" y="25" width="220" height="230" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+                    <text x="35" y="45" fill="#64748b" font-weight="bold" font-size="10" font-family="sans-serif">FAST IMU LOOP (50Hz - Rotation)</text>
+                    
+                    <!-- Background box for SLOW loop -->
+                    <rect x="280" y="25" width="220" height="230" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+                    <text x="295" y="45" fill="#64748b" font-weight="bold" font-size="10" font-family="sans-serif">SLOW CV LOOP (5-10Hz - Translation)</text>
+
+                    <!-- State Box: V_world -->
+                    <rect x="200" y="70" width="120" height="40" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="2" />
+                    <text x="260" y="95" text-anchor="middle" fill="#4f46e5" font-weight="bold" font-size="11" font-family="sans-serif">State: V_world ray</text>
+
+                    <!-- IMU Action -->
+                    <rect x="40" y="140" width="180" height="40" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" />
+                    <text x="130" y="165" text-anchor="middle" fill="#2563eb" font-size="10" font-family="sans-serif">Rotate by q_curr* & Project</text>
+                    
+                    <!-- Box update -->
+                    <circle cx="130" cy="225" r="18" fill="#3b82f6" />
+                    <text x="130" y="228" text-anchor="middle" fill="#ffffff" font-size="9" font-family="sans-serif">HUD Box</text>
+
+                    <!-- CV Action -->
+                    <rect x="300" y="140" width="180" height="40" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.5" />
+                    <text x="390" y="165" text-anchor="middle" fill="#dc2626" font-size="10" font-family="sans-serif">SSD / YOLO / SAM Match</text>
+                    
+                    <!-- Unproject and rotate -->
+                    <circle cx="390" cy="225" r="18" fill="#dc2626" />
+                    <text x="390" y="228" text-anchor="middle" fill="#ffffff" font-size="9" font-family="sans-serif">Re-anchor</text>
+
+                    <!-- Arrows connecting fast loop -->
+                    <path d="M 230 110 L 130 140" stroke="#2563eb" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue-loop)" />
+                    <path d="M 130 180 L 130 207" stroke="#2563eb" stroke-width="1.5" fill="none" marker-end="url(#arrow-blue-loop)" />
+
+                    <!-- Arrows connecting slow loop -->
+                    <path d="M 290 110 L 390 140" stroke="#dc2626" stroke-width="1.5" fill="none" marker-end="url(#arrow-red-loop)" />
+                    <path d="M 390 180 L 390 207" stroke="#dc2626" stroke-width="1.5" fill="none" marker-end="url(#arrow-red-loop)" />
+                    <path d="M 372 225 L 290 225 C 270 225 260 200 260 115" stroke="#dc2626" stroke-width="1.5" fill="none" marker-end="url(#arrow-red-loop)" />
+
+                    <!-- Markers -->
+                    <defs>
+                        <marker id="arrow-blue-loop" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                        </marker>
+                        <marker id="arrow-red-loop" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+                        </marker>
+                    </defs>
+                </svg>
+
+                <div class="derivation-section">
+                    <h3>Sensor Fusion Mathematics & Logic Flow</h3>
+                    <p>The tracking is organized as a two-stage complementary filter pipeline:</p>
+                    
+                    <h4>1. Fast Rotational Prediction (IMU)</h4>
+                    <p>Rotation measurements from the gyroscope are extremely fast but drift over time. In <code>ObjectTrackerEngine</code>, the sensor updates the orientation quaternion $q_{\text{current}}$ at 50Hz. The 3D world locked vector $v_{\text{world}}$ is projected back to the camera frame:</p>
+                    <div class="math-block">
+                        $$v_{\text{device}} = q_{\text{current}}^{-1} \otimes v_{\text{world}} \otimes q_{\text{current}}$$
+                        $$p_x = f_y \cdot \left(\frac{x_{\text{device}}}{-z_{\text{device}}}\right) + c_x, \quad p_y = c_y - f_y \cdot \left(\frac{y_{\text{device}}}{-z_{\text{device}}}\right)$$
+                    </div>
+                    <p>We compute the displacement $\Delta x = p_x - p_{x, \text{prev}}$ and $\Delta y = p_y - p_{y, \text{prev}}$ and shift the screen bounding box limits instantly. This maintains smooth tracking overlays at high frame rates.</p>
+
+                    <h4>2. Slow Translational Correction (Computer Vision)</h4>
+                    <p>To correct translation (phone moving in space) and gyro drift, every 4th frame (~5-10Hz) the engine runs an object segmentor or template tracker centered around the predicted coordinate $(p_x, p_y)$. When a match is found at $(x_{\text{visual}}, y_{\text{visual}})$, the locked vector is recalculated:</p>
+                    <div class="math-block">
+                        $$v_{\text{cam\_visual}} = \text{Normalize}\left( \begin{bmatrix} x_{\text{visual}} - c_x \\ c_y - y_{\text{visual}} \\ -f_y \end{bmatrix} \right)$$
+                        $$v_{\text{world}} \leftarrow q_{\text{current}} \otimes v_{\text{cam\_visual}} \otimes q_{\text{current}}^{-1}$$
+                    </div>
+                    <p>By rotating the visual ray back into the world coordinates, we reset the baseline state vector, eliminating cumulative drift and translation error.</p>
+                </div>
+
+                <div style="margin-top: 1rem; padding-top: 0.8rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
+                    <p style="margin-bottom: 0.3rem;"><strong style="color: var(--primary-accent);">Used in HTML:</strong> Driven in the Javascript function <code>drawHUDViewport()</code> to demonstrate how the target lock and out-of-FOV angles are updated when Yaw and Pitch parameters are changed.</p>
+                    <p><strong style="color: var(--success-color);">Used in Android App:</strong> Orchestrated in <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/ObjectTrackerEngine.kt#L360" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">ObjectTrackerEngine.updateTrackingState()</a> (IMU projection loop) and <a href="file:///d:/office/PointToExpose/app/src/main/java/com/space/pointtoexpose/ObjectTrackerEngine.kt#L411" style="color: var(--primary-accent); text-decoration: none; font-weight: 500;">ObjectTrackerEngine.onNewFrame()</a> (Computer vision correction loop).</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- SECTION 3: CODEBASE WALKTHROUGH -->
+        <section id="panel-codebase" class="section-panel">
+            
+            <!-- Architecture Graph -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon blue"></div>
+                    <h2>System Module Dependencies & Data Flow</h2>
+                </div>
+                <p>The tracking application's module interactions are organized logically. Hover over nodes to inspect details.</p>
+                
+                <div class="svg-container">
+                    <svg viewBox="0 0 800 350" width="100%" height="320">
+                        <defs>
+                            <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+                            </marker>
+                            <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+                            </marker>
+                        </defs>
+                        
+                        <!-- Links -->
+                        <path d="M 400 60 L 400 130" class="svg-link" marker-end="url(#arrow)"/>
+                        <path d="M 400 160 L 200 230" class="svg-link" marker-end="url(#arrow-green)"/>
+                        <path d="M 400 160 L 400 230" class="svg-link" marker-end="url(#arrow)"/>
+                        <path d="M 400 160 L 600 230" class="svg-link" marker-end="url(#arrow)"/>
+                        <path d="M 200 260 L 100 320" class="svg-link" marker-end="url(#arrow)"/>
+                        <path d="M 200 260 L 300 320" class="svg-link" marker-end="url(#arrow)"/>
+
+                        <!-- Nodes -->
+                        <g class="svg-node" transform="translate(300, 20)">
+                            <rect width="200" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <text x="100" y="25" text-anchor="middle">MainTrackingScreen</text>
+                        </g>
+
+                        <g class="svg-node" transform="translate(300, 120)">
+                            <rect width="200" height="40" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+                            <text x="100" y="25" text-anchor="middle" fill="#3b82f6">ObjectTrackerEngine</text>
+                        </g>
+
+                        <g class="svg-node" transform="translate(100, 220)">
+                            <rect width="200" height="40" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+                            <text x="100" y="25" text-anchor="middle" fill="#059669">SpatialMath</text>
+                        </g>
+
+                        <g class="svg-node" transform="translate(300, 220)">
+                            <rect width="200" height="40" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+                            <text x="100" y="25" text-anchor="middle" fill="#dc2626">VisualTemplateTracker</text>
+                        </g>
+
+                        <g class="svg-node" transform="translate(500, 220)">
+                            <rect width="200" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <text x="100" y="25" text-anchor="middle">Deep Segmentors</text>
+                        </g>
+
+                        <g class="svg-node" transform="translate(10, 300)">
+                            <rect width="180" height="36" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+                            <text x="90" y="22" text-anchor="middle" font-size="11">YoloSegmentor</text>
+                        </g>
+
+                        <g class="svg-node" transform="translate(210, 300)">
+                            <rect width="180" height="36" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+                            <text x="90" y="22" text-anchor="middle" font-size="11">MobileSamSegmentor</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Codebase Explorer -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon"></div>
+                    <h2>Module Mechanics & Code Explorer</h2>
+                </div>
+                <p>Select any source file to inspect its core logic, math operations, and key method parameters.</p>
+                
+                <div class="code-explorer">
+                    
+                    <!-- File list left -->
+                    <div class="file-list">
+                        <div class="file-item active" id="file-tab-spatialmath" onclick="selectFile('spatialmath')">
+                            <span>SpatialMath.kt</span>
+                            <span class="file-badge math">MATH</span>
+                        </div>
+                        <div class="file-item" id="file-tab-engine" onclick="selectFile('engine')">
+                            <span>ObjectTrackerEngine.kt</span>
+                            <span class="file-badge engine">CORE</span>
+                        </div>
+                        <div class="file-item" id="file-tab-visualtracker" onclick="selectFile('visualtracker')">
+                            <span>VisualTemplateTracker.kt</span>
+                            <span class="file-badge math">MATH</span>
+                        </div>
+                        <div class="file-item" id="file-tab-yoloseg" onclick="selectFile('yoloseg')">
+                            <span>YoloSegmentor.kt</span>
+                            <span class="file-badge segmentor">TFLITE</span>
+                        </div>
+                        <div class="file-item" id="file-tab-samseg" onclick="selectFile('samseg')">
+                            <span>MobileSamSegmentor.kt</span>
+                            <span class="file-badge segmentor">TFLITE</span>
+                        </div>
+                    </div>
+
+                    <!-- File content right -->
+                    <div class="file-content-viewer" id="file-viewer">
+                        <!-- Content updated dynamically by JS -->
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Deep Learning Segmentors Specifications -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-icon pink"></div>
+                    <h2>Deep Learning Segmentors Comparison</h2>
+                </div>
+                <p>To optimize on-device execution, PyTorch models were converted to TensorFlow Lite. The following table describes their differences in architecture and output dimensions:</p>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Input Size / Format</th>
+                            <th>Primary Outputs</th>
+                            <th>Post-Processing Mechanics</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="highlight-text">YOLOv8-seg</td>
+                            <td>$640 \times 640 \times 3$ (RGB)</td>
+                            <td>
+                                Output 0: $1 \times 116 \times 8400$<br>
+                                Output 1: $1 \times 160 \times 160 \times 32$
+                            </td>
+                            <td>NMS IoU calculation $\ge 0.45$, linear combination of prototype mask values, sigmoidal thresholding.</td>
+                        </tr>
+                        <tr>
+                            <td class="highlight-text" style="color: var(--secondary-accent);">MobileSAM</td>
+                            <td>$1 \times 256 \times 3 \times 256$ (RGB)</td>
+                            <td>Output 0: $1 \times 1 \times 256 \times 256$</td>
+                            <td>Points tap prompts scaling to $256 \times 256$, single-channel output sigmoid, limits extraction.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Spatial Lock Tracker (PointToExpose) — Project Documentation Portal</p>
+        <p style="font-size: 0.75rem; margin-top: 0.5rem; color: var(--text-muted);">Compiled for High-Performance Mobile Android Deployments (Kotlin / TFLite / Game Rotation Vector sensors)</p>
+    </footer>
+
+    <script>
+        // Global visualizer state variables
+        let tapX = 160;
+        let tapY = 120;
+        let fov = 60;
+        const width = 320;
+        const height = 240;
+
+        let yaw = 0;
+        let pitch = 0;
+        let roll = 0;
+        const lockedTarget = [0, 0, -3.0]; // World space coordinate
+
+        // Canvas context handles
+        let c2d, ctx2d, c3d, ctx3d, cHud, ctxHud, c3dSpatial, ctx3dSpatial;
+
+        // SSD Visualizer data
+        const gridData = [
+            [120, 120, 120, 120, 120, 120],
+            [120, 210, 210, 210, 120, 120],
+            [120, 210, 180, 210, 120, 120],
+            [120, 210, 210, 210, 120, 120],
+            [120, 120, 120, 120, 120, 120],
+            [120, 120, 120, 120, 120, 120]
+        ];
+
+        const templateBlock = [
+            [210, 210, 210],
+            [210, 180, 210],
+            [210, 210, 210]
+        ];
+
+        // Code Explorer data structure
+        const filesData = {
+            spatialmath: {
+                title: "SpatialMath.kt",
+                desc: "High-performance vector and quaternion arithmetic routines using primitive FloatArrays to prevent GC overhead inside high-frequency loops.",
+                methods: [
+                    { name: "unproject(tapX, tapY, width, height, result)", math: "v = [x_norm, y_norm, -fy]^T", desc: "Maps 2D screen tap pixel values to a 3D camera coordinate ray." },
+                    { name: "project(xc, yc, zc, width, height, result)", math: "px = fy * (xc / depth) + cx", desc: "Projects 3D points inside device space back to 2D screen coordinates." },
+                    { name: "rotateVectorByQuaternion(vector, quaternion, result)", math: "V' = V + 2q_vec x (q_vec x V + qw*V)", desc: "Rotates a 3D vector using the optimized Rodrigues formula." },
+                    { name: "rotateVectorByConjugateQuaternion(...)", math: "V' = Rotate(V, q*)", desc: "Transforms world coordinates back into device space based on current quaternion." }
+                ]
+            },
+            engine: {
+                title: "ObjectTrackerEngine.kt",
+                desc: "The central state engine managing hardware rotation sensors, tracking state lifecycles, and visual corrections.",
+                methods: [
+                    { name: "lockObject(tapX, tapY, w, h, frame)", math: "V_world = q_init x V_cam x q_init*", desc: "Locks onto coordinate ray on tap and triggers segmentor calculations." },
+                    { name: "onSensorChanged(event)", math: "q_current = event.values", desc: "Monitors rotation vector updates at 50Hz and updates coordinates." },
+                    { name: "onNewFrame(bitmap)", math: "Frame rate: 5-10Hz", desc: "Receives frame images and schedules YOLO/SAM visual drift corrections." },
+                    { name: "reanchorTarget(visualX, visualY)", math: "V_world = q_curr x V_cam_visual x q_curr*", desc: "Resets baseline locked 3D vector using visual match coordinates." }
+                ]
+            },
+            visualtracker: {
+                title: "VisualTemplateTracker.kt",
+                desc: "Grayscale template matching using the Sum of Squared Differences (SSD) algorithms inside local search windows.",
+                methods: [
+                    { name: "createTemplate(frame, cx, cy)", math: "Y = (R + 2G + B) / 4", desc: "Extracts a 32x32 luminance template centered on coordinates." },
+                    { name: "trackTemplate(frame, searchCx, searchCy, ...)", math: "SSD(u, v) = Sum(I_temp - I_search)^2", desc: "Performs sliding window SSD search with early-exit pruning checks." }
+                ]
+            },
+            yoloseg: {
+                title: "YoloSegmentor.kt",
+                desc: "Decodes YOLOv8-seg bounding boxes and combines coefficients with prototype masks.",
+                methods: [
+                    { name: "segmentImage(bitmap, conf, nms)", math: "Input: [1, 640, 640, 3]", desc: "Runs TFLite model, parses boxes/coefficients, and filters duplicates using NMS." },
+                    { name: "runNMS(candidates, threshold)", math: "IoU = Area(A & B) / Area(A | B)", desc: "Suppresses duplicate bounding boxes matching overlap thresholds." }
+                ]
+            },
+            samseg: {
+                title: "MobileSamSegmentor.kt",
+                desc: "Executes MobileSAM prompts using coordinate point taps.",
+                methods: [
+                    { name: "segmentPoint(bitmap, tapX, tapY, w, h)", math: "Input: [1, 256, 3, 256]", desc: "Feeds image and normalized prompt points to output segmentation masks." }
+                ]
+            }
+        };
+
+        // Tab selection layout toggles
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.section-panel').forEach(panel => panel.classList.remove('active'));
+            
+            // Add active styles to clicked tab
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            document.getElementById('panel-' + tabId).classList.add('active');
+        }
+
+        // Populates code viewer inside tab 3
+        function selectFile(fileId) {
+            document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+            const activeTab = document.getElementById('file-tab-' + fileId);
+            if (activeTab) activeTab.classList.add('active');
+
+            const file = filesData[fileId];
+            const viewer = document.getElementById('file-viewer');
+
+            let html = `
+                <div class="code-title">${file.title}</div>
+                <div class="code-description">${file.desc}</div>
+                <div class="code-methods-grid">
+            `;
+
+            file.methods.forEach(m => {
+                html += `
+                    <div class="method-card">
+                        <div class="method-name">${m.name}</div>
+                        <div class="method-math">${m.math}</div>
+                        <div class="method-desc">${m.desc}</div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            viewer.innerHTML = html;
+        }
+
+        // Render equations using KaTeX Auto-Render safely
+        function renderMath() {
+            if (typeof renderMathInElement !== 'undefined') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\[', display: true}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // Helper helper to draw arrows on canvases
+        function drawCanvasArrow(ctx, fromX, fromY, toX, toY, color, width = 1.5, headLength = 7) {
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+            
+            // Draw line
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+            
+            // Calculate arrow head coordinates
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI / 6), toY - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI / 6), toY - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Visualizer drawing methods (Globally accessible to prevent ReferenceErrors)
+        function drawTapView() {
+            if (!ctx2d) return;
+            ctx2d.fillStyle = '#ffffff'; // Clean white background
+            ctx2d.fillRect(0, 0, width, height);
+
+            // Draw background grids (very light Slate)
+            ctx2d.strokeStyle = '#e2e8f0';
+            ctx2d.lineWidth = 1;
+            for (let x = 0; x < width; x += 20) {
+                ctx2d.beginPath(); ctx2d.moveTo(x, 0); ctx2d.lineTo(x, height); ctx2d.stroke();
+            }
+            for (let y = 0; y < height; y += 20) {
+                ctx2d.beginPath(); ctx2d.moveTo(0, y); ctx2d.lineTo(width, y); ctx2d.stroke();
+            }
+
+            // Draw camera optical center axis guides
+            ctx2d.strokeStyle = 'rgba(37, 99, 235, 0.2)';
+            ctx2d.beginPath(); ctx2d.moveTo(width / 2, 0); ctx2d.lineTo(width / 2, height); ctx2d.stroke();
+            ctx2d.beginPath(); ctx2d.moveTo(0, height / 2); ctx2d.lineTo(width, height / 2); ctx2d.stroke();
+
+            // Mock target box
+            ctx2d.strokeStyle = '#cbd5e1';
+            ctx2d.lineWidth = 1.5;
+            ctx2d.strokeRect(100, 80, 120, 80);
+
+            // Draw arrow visualizer from center to tap coordinate
+            const cx = width / 2;
+            const cy = height / 2;
+            drawCanvasArrow(ctx2d, cx, cy, tapX, tapY, '#3b82f6', 2, 8);
+
+            // Tap coordinate label text
+            ctx2d.fillStyle = '#1e293b';
+            ctx2d.font = '500 10px Inter';
+            ctx2d.fillText(`Tap (tx, ty): [${tapX}, ${tapY}]`, tapX + 8, tapY - 4);
+
+            // Center origin label
+            ctx2d.fillStyle = '#64748b';
+            ctx2d.fillText("Center (cx, cy)", cx + 5, cy - 5);
+
+            // Draw target point
+            ctx2d.fillStyle = '#dc2626';
+            ctx2d.beginPath();
+            ctx2d.arc(tapX, tapY, 5, 0, Math.PI * 2);
+            ctx2d.fill();
+        }
+
+        function draw3DRayView() {
+            if (!ctx3d) return;
+            ctx3d.fillStyle = '#ffffff'; // Clean white background
+            ctx3d.fillRect(0, 0, width, height);
+
+            const angle = Date.now() * 0.0004; // auto slow rotation
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+
+            // Orthogonal projection equations
+            function project3D(x, y, z) {
+                let x1 = x * cosA - z * sinA;
+                let z1 = x * sinA + z * cosA;
+                let y1 = y * 0.86 - z1 * 0.5;
+                let z2 = y * 0.5 + z1 * 0.86;
+
+                const d = 3.5;
+                const scale = 140;
+                return {
+                    x: width / 2 + scale * (x1 / (z2 + d)),
+                    y: height / 2 - scale * (y1 / (z2 + d))
+                };
+            }
+
+            const origin = project3D(0, 0, 0);
+
+            // Draw coordinate axis guides with arrows
+            const axes = [
+                { x: 1.2, y: 0, z: 0, col: '#ef4444', label: "+X" }, // X-axis (Red)
+                { x: 0, y: 1.2, z: 0, col: '#10b981', label: "+Y" }, // Y-axis (Green)
+                { x: 0, y: 0, z: -1.2, col: '#3b82f6', label: "-Z" } // Z-axis (Blue, viewing ray direction)
+            ];
+            axes.forEach(axis => {
+                const pt = project3D(axis.x, axis.y, axis.z);
+                drawCanvasArrow(ctx3d, origin.x, origin.y, pt.x, pt.y, axis.col, 1.5, 6);
+                ctx3d.fillStyle = axis.col;
+                ctx3d.font = '600 9px Fira Code';
+                ctx3d.fillText(axis.label, pt.x + 5, pt.y + 2);
+            });
+
+            // Camera lens plane projection boundaries
+            const zLens = -1.0;
+            const halfW = 0.8, halfH = 0.6;
+            const c1 = project3D(-halfW, -halfH, zLens);
+            const c2 = project3D(halfW, -halfH, zLens);
+            const c3 = project3D(halfW, halfH, zLens);
+            const c4 = project3D(-halfW, halfH, zLens);
+
+            ctx3d.strokeStyle = '#cbd5e1';
+            ctx3d.lineWidth = 1;
+            ctx3d.beginPath();
+            ctx3d.moveTo(c1.x, c1.y); ctx3d.lineTo(c2.x, c2.y);
+            ctx3d.lineTo(c3.x, c3.y); ctx3d.lineTo(c4.x, c4.y);
+            ctx3d.closePath();
+            ctx3d.stroke();
+
+            // Lens bounds lines
+            ctx3d.strokeStyle = '#f1f5f9';
+            [c1, c2, c3, c4].forEach(c => {
+                ctx3d.beginPath(); ctx3d.moveTo(origin.x, origin.y); ctx3d.lineTo(c.x, c.y); ctx3d.stroke();
+            });
+
+            // Compute tap vector values
+            const cx = width / 2;
+            const cy = height / 2;
+            const xNorm = tapX - cx;
+            const yNorm = cy - tapY;
+            const fy = cy / Math.tan((fov / 2) * Math.PI / 180);
+
+            const len = Math.sqrt(xNorm * xNorm + yNorm * yNorm + fy * fy);
+            const rx = xNorm / len;
+            const ry = yNorm / len;
+            const rz = -fy / len;
+
+            const rayScale = 2.2;
+            const rayPt = project3D(rx * rayScale, ry * rayScale, rz * rayScale);
+
+            // Draw line ray as a prominent arrow
+            drawCanvasArrow(ctx3d, origin.x, origin.y, rayPt.x, rayPt.y, '#4f46e5', 2.5, 8);
+
+            // Label the unprojected vector
+            ctx3d.fillStyle = '#4f46e5';
+            ctx3d.font = 'bold 9px Inter';
+            ctx3d.fillText("v_cam ray", rayPt.x + 5, rayPt.y - 5);
+
+            // End coordinate indicator node
+            ctx3d.fillStyle = '#4f46e5';
+            ctx3d.beginPath();
+            ctx3d.arc(rayPt.x, rayPt.y, 4, 0, Math.PI * 2);
+            ctx3d.fill();
+
+            // Telemetry field updates
+            document.getElementById('val-tap-pixels').textContent = `${tapX}, ${tapY}`;
+            document.getElementById('val-norm-pixels').textContent = `${xNorm}, ${yNorm}`;
+            document.getElementById('val-focal-len').textContent = `${fy.toFixed(2)} px`;
+            document.getElementById('val-v-cam').textContent = `[${rx.toFixed(3)}, ${ry.toFixed(3)}, ${rz.toFixed(3)}]`;
+        }
+
+        function drawHUDViewport() {
+            if (!ctxHud) return;
+            ctxHud.fillStyle = '#ffffff'; // Clean white background
+            ctxHud.fillRect(0, 0, width, height);
+
+            // Draw viewport center crosshairs
+            ctxHud.strokeStyle = '#cbd5e1';
+            ctxHud.lineWidth = 0.5;
+            ctxHud.beginPath(); ctxHud.moveTo(width/2, 0); ctxHud.lineTo(width/2, height); ctxHud.stroke();
+            ctxHud.beginPath(); ctxHud.moveTo(0, height/2); ctxHud.lineTo(width, height/2); ctxHud.stroke();
+
+            const yawRad = yaw * Math.PI / 180;
+            const pitchRad = pitch * Math.PI / 180;
+
+            // Apply rotations to the target
+            let targetX = lockedTarget[0];
+            let targetY = lockedTarget[1];
+            let targetZ = lockedTarget[2];
+
+            // Yaw around Y
+            let x1 = targetX * Math.cos(yawRad) - targetZ * Math.sin(yawRad);
+            let z1 = targetX * Math.sin(yawRad) + targetZ * Math.cos(yawRad);
+
+            // Pitch around X
+            let y2 = targetY * Math.cos(pitchRad) + z1 * Math.sin(pitchRad);
+            let z2 = -targetY * Math.sin(pitchRad) + z1 * Math.cos(pitchRad);
+
+            document.getElementById('val-v-device').textContent = `[${x1.toFixed(2)}, ${y2.toFixed(2)}, ${z2.toFixed(2)}]`;
+
+            const cx = width / 2;
+            const cy = height / 2;
+            const fy = cy / Math.tan((fov / 2) * Math.PI / 180);
+            const depth = -z2;
+
+            if (z2 < 0) { // Target in front of camera
+                const px = fy * (x1 / depth) + cx;
+                const py = cy - fy * (y2 / depth);
+
+                if (px >= 0 && px <= width && py >= 0 && py <= height) {
+                    document.getElementById('val-proj-screen').textContent = `${Math.round(px)}px, ${Math.round(py)}px`;
+                    document.getElementById('val-tracking-state').textContent = "LOCKED_IN_VIEW";
+                    document.getElementById('val-tracking-state').style.color = "var(--success-color)";
+                    document.getElementById('val-chevron-angle').textContent = "N/A";
+
+                    // Draw locking brackets
+                    ctxHud.strokeStyle = '#2563eb';
+                    ctxHud.lineWidth = 1.5;
+                    const bSize = 20;
+                    ctxHud.strokeRect(px - bSize, py - bSize, bSize * 2, bSize * 2);
+
+                    // Text labels
+                    ctxHud.fillStyle = '#0f172a';
+                    ctxHud.font = '500 9px Inter';
+                    ctxHud.fillText("TARGET LCKD", px - bSize, py - bSize - 6);
+
+                    // Draw displacement arrow from screen center to target projection
+                    drawCanvasArrow(ctxHud, cx, cy, px, py, '#2563eb', 1.5, 6);
+
+                    ctxHud.fillStyle = '#2563eb';
+                    ctxHud.beginPath(); ctxHud.arc(px, py, 2.5, 0, Math.PI * 2); ctxHud.fill();
+                    return;
+                }
+            }
+            // Out of bounds or behind camera view
+            drawNavigationalChevron(x1, y2, cx, cy);
+        }
+
+        function drawNavigationalChevron(xc, yc, cx, cy) {
+            document.getElementById('val-proj-screen').textContent = "Out of Viewport";
+            document.getElementById('val-tracking-state').textContent = "OUT_OF_BOUNDS";
+            document.getElementById('val-tracking-state').style.color = "var(--warning-color)";
+
+            const phi = Math.atan2(-yc, xc);
+            document.getElementById('val-chevron-angle').textContent = `${Math.round(phi * 180 / Math.PI)}°`;
+
+            const padding = 15;
+            const boundsW = width - 2 * padding;
+            const boundsH = height - 2 * padding;
+
+            const cosPhi = Math.cos(phi);
+            const sinPhi = Math.sin(phi);
+
+            let tx = Infinity, ty = Infinity;
+            if (cosPhi > 0) tx = (boundsW / 2) / cosPhi;
+            else if (cosPhi < 0) tx = (-boundsW / 2) / cosPhi;
+
+            if (sinPhi > 0) ty = (boundsH / 2) / sinPhi;
+            else if (sinPhi < 0) ty = (-boundsH / 2) / sinPhi;
+
+            const t = Math.min(Math.abs(tx), Math.abs(ty));
+
+            const arrowX = cx + t * cosPhi;
+            const arrowY = cy + t * sinPhi;
+
+            // Draw line arrow showing heading trajectory pointing out of center
+            drawCanvasArrow(ctxHud, cx, cy, arrowX, arrowY, 'rgba(220, 38, 38, 0.25)', 1, 4);
+
+            // Draw Chevron pointer
+            ctxHud.save();
+            ctxHud.translate(arrowX, arrowY);
+            ctxHud.rotate(phi + Math.PI / 2);
+
+            ctxHud.fillStyle = 'var(--warning-color)';
+            ctxHud.beginPath();
+            ctxHud.moveTo(0, -8);
+            ctxHud.lineTo(-6, 6);
+            ctxHud.lineTo(0, 2);
+            ctxHud.lineTo(6, 6);
+            ctxHud.closePath();
+            ctxHud.fill();
+
+            ctxHud.restore();
+        }
+
+        function updateTapPosition(e) {
+            const rect = c2d.getBoundingClientRect();
+            tapX = Math.round(e.clientX - rect.left);
+            tapY = Math.round(e.clientY - rect.top);
+            tapX = Math.max(0, Math.min(width, tapX));
+            tapY = Math.max(0, Math.min(height, tapY));
+
+            drawTapView();
+            draw3DRayView();
+        }
+
+        // SSD visualizer methods
+        function initSSDVisualizer() {
+            const gridContainer = document.getElementById('ssd-grid');
+            gridContainer.innerHTML = '';
+
+            for (let y = 0; y < 6; y++) {
+                for (let x = 0; x < 6; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'ssd-cell';
+                    cell.textContent = gridData[y][x];
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+                    
+                    cell.addEventListener('mouseover', () => highlightSSDWindow(x, y));
+                    cell.addEventListener('click', () => calculateSSD(x, y));
+                    gridContainer.appendChild(cell);
+                }
+            }
+
+            // Highlight initial center
+            highlightSSDWindow(1, 1);
+            calculateSSD(1, 1);
+        }
+
+        function highlightSSDWindow(cx, cy) {
+            if (cx > 3 || cy > 3) return;
+
+            document.querySelectorAll('.ssd-cell').forEach(cell => {
+                cell.className = 'ssd-cell';
+                const x = parseInt(cell.dataset.x);
+                const y = parseInt(cell.dataset.y);
+
+                if (x >= cx && x < cx + 3 && y >= cy && y < cy + 3) {
+                    cell.classList.add('highlight');
+                }
+            });
+        }
+
+        function calculateSSD(cx, cy) {
+            if (cx > 3 || cy > 3) return;
+
+            let ssdSum = 0;
+            for (let y = 0; y < 3; y++) {
+                for (let x = 0; x < 3; x++) {
+                    const searchVal = gridData[cy + y][cx + x];
+                    const tempVal = templateBlock[y][x];
+                    const diff = tempVal - searchVal;
+                    ssdSum += diff * diff;
+                }
+            }
+
+            document.querySelectorAll('.ssd-cell').forEach(cell => {
+                const x = parseInt(cell.dataset.x);
+                const y = parseInt(cell.dataset.y);
+
+                if (x >= cx && x < cx + 3 && y >= cy && y < cy + 3) {
+                    if (ssdSum === 0) {
+                        cell.classList.remove('highlight');
+                        cell.classList.add('template-match');
+                    } else {
+                        cell.classList.add('active-search');
+                    }
+                }
+            });
+
+            document.getElementById('val-best-offset').textContent = `(u: ${cx}, v: ${cy})`;
+            document.getElementById('val-min-ssd').textContent = ssdSum;
+            document.getElementById('val-visual-center').textContent = `(${cx + 1.5}, ${cy + 1.5})`;
+        }
+
+        function rotateVector(v, yawD, pitchD, rollD) {
+            let yawR = yawD * Math.PI / 180;
+            let pitchR = pitchD * Math.PI / 180;
+            let rollR = rollD * Math.PI / 180;
+
+            // Y-Yaw
+            let cy = Math.cos(yawR), sy = Math.sin(yawR);
+            let x1 = v[0] * cy - v[2] * sy;
+            let z1 = v[0] * sy + v[2] * cy;
+            let y1 = v[1];
+
+            // X-Pitch
+            let cp = Math.cos(pitchR), sp = Math.sin(pitchR);
+            let x2 = x1;
+            let y2 = y1 * cp + z1 * sp;
+            let z2 = -y1 * sp + z1 * cp;
+
+            // Z-Roll
+            let cr = Math.cos(rollR), sr = Math.sin(rollR);
+            let x3 = x2 * cr - y2 * sr;
+            let y3 = x2 * sr + y2 * cr;
+            let z3 = z2;
+
+            return [x3, y3, z3];
+        }
+
+        function getDeviceQuaternion(yawD, pitchD, rollD) {
+            // Get rotated columns of rotation matrix
+            const rx = rotateVector([1, 0, 0], yawD, pitchD, rollD);
+            const ry = rotateVector([0, 1, 0], yawD, pitchD, rollD);
+            const rz = rotateVector([0, 0, 1], yawD, pitchD, rollD);
+            
+            const m00 = rx[0], m10 = rx[1], m20 = rx[2];
+            const m01 = ry[0], m11 = ry[1], m21 = ry[2];
+            const m02 = rz[0], m12 = rz[1], m22 = rz[2];
+            
+            const tr = m00 + m11 + m22;
+            let qx, qy, qz, qw;
+            
+            if (tr > 0) {
+                const S = Math.sqrt(tr + 1.0) * 2;
+                qw = 0.25 * S;
+                qx = (m21 - m12) / S;
+                qy = (m02 - m20) / S;
+                qz = (m10 - m01) / S;
+            } else if ((m00 > m11) && (m00 > m22)) {
+                const S = Math.sqrt(1.0 + m00 - m11 - m22) * 2;
+                qw = (m21 - m12) / S;
+                qx = 0.25 * S;
+                qy = (m01 + m10) / S;
+                qz = (m02 + m20) / S;
+            } else if (m11 > m22) {
+                const S = Math.sqrt(1.0 + m11 - m00 - m22) * 2;
+                qw = (m02 - m20) / S;
+                qx = (m01 + m10) / S;
+                qy = 0.25 * S;
+                qz = (m12 + m21) / S;
+            } else {
+                const S = Math.sqrt(1.0 + m22 - m00 - m11) * 2;
+                qw = (m10 - m01) / S;
+                qx = (m02 + m20) / S;
+                qy = (m12 + m21) / S;
+                qz = 0.25 * S;
+            }
+            
+            const len = Math.sqrt(qx*qx + qy*qy + qz*qz + qw*qw);
+            return [qx/len, qy/len, qz/len, qw/len];
+        }
+
+        function draw3DSpatialView() {
+            if (!ctx3dSpatial) return;
+            ctx3dSpatial.fillStyle = '#ffffff';
+            ctx3dSpatial.fillRect(0, 0, width, height);
+
+            // Observer rotation swing over time to help perceive depth
+            const obsYaw = (40 + 8 * Math.sin(Date.now() * 0.0006)) * Math.PI / 180;
+            const obsPitch = 22 * Math.PI / 180;
+
+            function projectObserver(v) {
+                let x1 = v[0] * Math.cos(obsYaw) - v[2] * Math.sin(obsYaw);
+                let z1 = v[0] * Math.sin(obsYaw) + v[2] * Math.cos(obsYaw);
+
+                let y2 = v[1] * Math.cos(obsPitch) + z1 * Math.sin(obsPitch);
+                let z2 = -v[1] * Math.sin(obsPitch) + z1 * Math.cos(obsPitch);
+
+                const d = 5.0;
+                const scale = 145;
+                return {
+                    x: width / 2 + scale * (x1 / (z2 + d)),
+                    y: height / 2 - scale * (y2 / (z2 + d))
+                };
+            }
+
+            const origin = projectObserver([0, 0, 0]);
+
+            // 1. Draw Fixed World Axes (thin dashed/light grey)
+            const worldAxes = [
+                { x: 1.0, y: 0, z: 0, col: '#94a3b8', label: "Xw" },
+                { x: 0, y: 1.0, z: 0, col: '#94a3b8', label: "Yw" },
+                { x: 0, y: 0, z: -1.0, col: '#94a3b8', label: "Zw" }
+            ];
+            ctx3dSpatial.setLineDash([2, 3]);
+            worldAxes.forEach(axis => {
+                const pt = projectObserver([axis.x, axis.y, axis.z]);
+                ctx3dSpatial.strokeStyle = axis.col;
+                ctx3dSpatial.lineWidth = 1;
+                ctx3dSpatial.beginPath(); ctx3dSpatial.moveTo(origin.x, origin.y); ctx3dSpatial.lineTo(pt.x, pt.y); ctx3dSpatial.stroke();
+                ctx3dSpatial.fillStyle = '#64748b';
+                ctx3dSpatial.font = '500 8px Fira Code';
+                ctx3dSpatial.fillText(axis.label, pt.x + 3, pt.y + 2);
+            });
+            ctx3dSpatial.setLineDash([]); // reset
+
+            // 1.5 Compute and Draw Quaternion Rotation Axis u and Rotation Angle theta
+            const q = getDeviceQuaternion(yaw, pitch, roll);
+            const qx = q[0], qy = q[1], qz = q[2], qw = q[3];
+
+            document.getElementById('val-quaternion').textContent = `[${qx.toFixed(3)}, ${qy.toFixed(3)}, ${qz.toFixed(3)}, ${qw.toFixed(3)}]`;
+
+            let angleRad = 2 * Math.acos(Math.max(-1.0, Math.min(1.0, qw)));
+            let angleDeg = angleRad * 180 / Math.PI;
+            
+            let ux = 0, uy = 1, uz = 0;
+            const sinHalfAngle = Math.sqrt(Math.max(0.0, 1.0 - qw * qw));
+            if (sinHalfAngle > 0.0001) {
+                ux = qx / sinHalfAngle;
+                uy = qy / sinHalfAngle;
+                uz = qz / sinHalfAngle;
+                const axisLen = Math.sqrt(ux*ux + uy*uy + uz*uz);
+                if (axisLen > 0) {
+                    ux /= axisLen; uy /= axisLen; uz /= axisLen;
+                }
+            }
+            
+            document.getElementById('val-rot-axis').textContent = `[${ux.toFixed(3)}, ${uy.toFixed(3)}, ${uz.toFixed(3)}]`;
+            document.getElementById('val-rot-angle').textContent = `${angleDeg.toFixed(1)}°`;
+
+            // Draw Rotation Axis vector u (prominent amber line)
+            const axisLength = 1.2;
+            const axisWorld = [ux * axisLength, uy * axisLength, uz * axisLength];
+            const axisPt = projectObserver(axisWorld);
+            
+            drawCanvasArrow(ctx3dSpatial, origin.x, origin.y, axisPt.x, axisPt.y, '#d97706', 2.5, 6);
+            ctx3dSpatial.fillStyle = '#d97706';
+            ctx3dSpatial.font = 'bold 8px Fira Code';
+            ctx3dSpatial.fillText(`u [Rot Axis]`, axisPt.x + 5, axisPt.y + 2);
+
+            // Draw Rotation Angle arc wrapping around the axis u
+            if (angleRad > 0.05) {
+                let tx = 1, ty = 0, tz = 0;
+                if (Math.abs(ux) > 0.9) {
+                    tx = 0; ty = 1; tz = 0;
+                }
+                
+                let ax = ty * uz - tz * uy;
+                let ay = tz * ux - tx * uz;
+                let az = tx * uy - ty * ux;
+                const lenA = Math.sqrt(ax*ax + ay*ay + az*az);
+                ax /= lenA; ay /= lenA; az /= lenA;
+                
+                let bx = uy * az - uz * ay;
+                let by = uz * ax - ux * az;
+                let bz = ux * ay - uy * ax;
+                
+                ctx3dSpatial.strokeStyle = 'rgba(217, 119, 6, 0.6)';
+                ctx3dSpatial.lineWidth = 1.5;
+                ctx3dSpatial.beginPath();
+                
+                const arcRadius = 0.35;
+                const steps = 30;
+                let lastPt = null;
+                for (let i = 0; i <= steps; i++) {
+                    const angleVal = (i / steps) * angleRad;
+                    const px = arcRadius * (Math.cos(angleVal) * ax + Math.sin(angleVal) * bx);
+                    const py = arcRadius * (Math.cos(angleVal) * ay + Math.sin(angleVal) * by);
+                    const pz = arcRadius * (Math.cos(angleVal) * az + Math.sin(angleVal) * bz);
+                    
+                    const offsetDistance = 0.25;
+                    const pt = projectObserver([
+                        px + ux * offsetDistance,
+                        py + uy * offsetDistance,
+                        pz + uz * offsetDistance
+                    ]);
+                    
+                    if (i === 0) {
+                        ctx3dSpatial.moveTo(pt.x, pt.y);
+                    } else {
+                        ctx3dSpatial.lineTo(pt.x, pt.y);
+                    }
+                    if (i === steps) {
+                        lastPt = pt;
+                    }
+                }
+                ctx3dSpatial.stroke();
+                
+                // Draw a small arrow head at the end of the arc
+                if (steps > 0 && lastPt) {
+                    const angleEnd = angleRad;
+                    const px = arcRadius * (Math.cos(angleEnd) * ax + Math.sin(angleEnd) * bx);
+                    const py = arcRadius * (Math.cos(angleEnd) * ay + Math.sin(angleEnd) * by);
+                    const pz = arcRadius * (Math.cos(angleEnd) * az + Math.sin(angleEnd) * bz);
+                    const offsetDistance = 0.25;
+                    
+                    const txEnd = arcRadius * (-Math.sin(angleEnd) * ax + Math.cos(angleEnd) * bx);
+                    const tyEnd = arcRadius * (-Math.sin(angleEnd) * ay + Math.cos(angleEnd) * by);
+                    const tzEnd = arcRadius * (-Math.sin(angleEnd) * az + Math.cos(angleEnd) * bz);
+                    
+                    const tangentLen = Math.sqrt(txEnd*txEnd + tyEnd*tyEnd + tzEnd*tzEnd);
+                    const scaleTangent = 0.15 / tangentLen;
+                    
+                    const ptTangent = projectObserver([
+                        px + ux * offsetDistance + txEnd * scaleTangent,
+                        py + uy * offsetDistance + tyEnd * scaleTangent,
+                        pz + uz * offsetDistance + tzEnd * scaleTangent
+                    ]);
+                    
+                    drawCanvasArrow(ctx3dSpatial, lastPt.x, lastPt.y, ptTangent.x, ptTangent.y, '#d97706', 1.5, 4);
+                }
+            }
+
+            // 2. Draw Locked World Target Vector (v_world - stationary in world space)
+            const targetPos = lockedTarget; // [0, 0, -3.0]
+            const targetPt = projectObserver(targetPos);
+            drawCanvasArrow(ctx3dSpatial, origin.x, origin.y, targetPt.x, targetPt.y, '#4f46e5', 2.0, 7);
+            ctx3dSpatial.fillStyle = '#4f46e5';
+            ctx3dSpatial.font = 'bold 9px Inter';
+            ctx3dSpatial.fillText("v_world", targetPt.x + 5, targetPt.y - 3);
+
+            // Draw target point
+            ctx3dSpatial.fillStyle = '#4f46e5';
+            ctx3dSpatial.beginPath(); ctx3dSpatial.arc(targetPt.x, targetPt.y, 4, 0, Math.PI * 2); ctx3dSpatial.fill();
+
+            // 3. Draw Rotating Phone Wireframe
+            // Local corners in resting frame
+            const localCorners = [
+                [-0.35, -0.6, 0],
+                [0.35, -0.6, 0],
+                [0.35, 0.6, 0],
+                [-0.35, 0.6, 0]
+            ];
+            // Rotate corners to World coordinates
+            const worldCorners = localCorners.map(c => rotateVector(c, yaw, pitch, roll));
+            const obsCorners = worldCorners.map(c => projectObserver(c));
+
+            ctx3dSpatial.strokeStyle = '#334155';
+            ctx3dSpatial.lineWidth = 2;
+            ctx3dSpatial.beginPath();
+            ctx3dSpatial.moveTo(obsCorners[0].x, obsCorners[0].y);
+            for(let i=1; i<4; i++) {
+                ctx3dSpatial.lineTo(obsCorners[i].x, obsCorners[i].y);
+            }
+            ctx3dSpatial.closePath();
+            ctx3dSpatial.stroke();
+
+            // Draw a small camera lens inside phone
+            const lensWorld = rotateVector([0, 0, 0], yaw, pitch, roll);
+            const lensObs = projectObserver(lensWorld);
+            ctx3dSpatial.fillStyle = '#0f172a';
+            ctx3dSpatial.beginPath(); ctx3dSpatial.arc(lensObs.x, lensObs.y, 5, 0, Math.PI * 2); ctx3dSpatial.fill();
+
+            // 4. Draw Rotating Device Axes (RGB arrows moving with the phone)
+            const localAxes = [
+                { v: [0.7, 0, 0], col: '#ef4444', label: "Xd" },
+                { v: [0, 0.7, 0], col: '#10b981', label: "Yd" },
+                { v: [0, 0, -0.7], col: '#2563eb', label: "Zd" }
+            ];
+            localAxes.forEach(axis => {
+                const wAxis = rotateVector(axis.v, yaw, pitch, roll);
+                const ptObs = projectObserver(wAxis);
+                drawCanvasArrow(ctx3dSpatial, lensObs.x, lensObs.y, ptObs.x, ptObs.y, axis.col, 1.5, 5);
+                ctx3dSpatial.fillStyle = axis.col;
+                ctx3dSpatial.font = '600 8px Fira Code';
+                ctx3dSpatial.fillText(axis.label, ptObs.x + 4, ptObs.y + 2);
+            });
+
+            // 5. Draw Device Camera Viewing Ray
+            const localView = [0, 0, -2.2];
+            const wView = rotateVector(localView, yaw, pitch, roll);
+            const viewObs = projectObserver(wView);
+            ctx3dSpatial.setLineDash([3, 3]);
+            ctx3dSpatial.strokeStyle = 'rgba(37, 99, 235, 0.6)';
+            ctx3dSpatial.lineWidth = 1.2;
+            ctx3dSpatial.beginPath(); ctx3dSpatial.moveTo(lensObs.x, lensObs.y); ctx3dSpatial.lineTo(viewObs.x, viewObs.y); ctx3dSpatial.stroke();
+            ctx3dSpatial.setLineDash([]); // reset
+
+            ctx3dSpatial.fillStyle = '#2563eb';
+            ctx3dSpatial.font = '500 8px Inter';
+            ctx3dSpatial.fillText("Viewing Ray", viewObs.x + 4, viewObs.y - 2);
+
+            // 6. Draw Spatial Offset Arc/Line between locked target and device viewing ray
+            ctx3dSpatial.strokeStyle = 'rgba(79, 70, 229, 0.4)';
+            ctx3dSpatial.lineWidth = 1;
+            ctx3dSpatial.setLineDash([2, 2]);
+            ctx3dSpatial.beginPath();
+            ctx3dSpatial.moveTo(targetPt.x, targetPt.y);
+            ctx3dSpatial.lineTo(viewObs.x, viewObs.y);
+            ctx3dSpatial.stroke();
+            ctx3dSpatial.setLineDash([]);
+
+            const midX = (targetPt.x + viewObs.x) / 2;
+            const midY = (targetPt.y + viewObs.y) / 2;
+            ctx3dSpatial.fillStyle = '#4f46e5';
+            ctx3dSpatial.font = 'italic 8px Inter';
+            ctx3dSpatial.fillText("Spatial Offset", midX + 4, midY - 3);
+        }
+
+        // Main animation loop
+        let lastTick = 0;
+        function animate(time) {
+            if (time - lastTick > 30) {
+                draw3DRayView();
+                draw3DSpatialView();
+                lastTick = time;
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize script after DOM loads
+        window.addEventListener('DOMContentLoaded', () => {
+            // Canvases initialization
+            c2d = document.getElementById('canvas-2d-tap');
+            ctx2d = c2d.getContext('2d');
+            
+            c3d = document.getElementById('canvas-3d-ray');
+            ctx3d = c3d.getContext('2d');
+            
+            cHud = document.getElementById('canvas-hud');
+            ctxHud = cHud.getContext('2d');
+
+            c3dSpatial = document.getElementById('canvas-3d-spatial');
+            ctx3dSpatial = c3dSpatial.getContext('2d');
+
+            c2d.width = width; c2d.height = height;
+            c3d.width = width; c3d.height = height;
+            cHud.width = width; cHud.height = height;
+            c3dSpatial.width = width; c3dSpatial.height = height;
+
+            // Register Event Listeners for Simulator 1 (Tap coords)
+            c2d.addEventListener('mousedown', (e) => {
+                updateTapPosition(e);
+                c2d.addEventListener('mousemove', updateTapPosition);
+            });
+            window.addEventListener('mouseup', () => {
+                c2d.removeEventListener('mousemove', updateTapPosition);
+            });
+
+            document.getElementById('slider-fov').addEventListener('input', (e) => {
+                fov = parseInt(e.target.value);
+                document.getElementById('label-fov').textContent = `${fov}°`;
+                drawTapView();
+                draw3DRayView();
+                drawHUDViewport();
+                draw3DSpatialView();
+            });
+
+            // Register Event Listeners for Simulator 2 (IMU slider adjustments)
+            document.getElementById('slider-yaw').addEventListener('input', (e) => {
+                yaw = parseInt(e.target.value);
+                document.getElementById('label-yaw').textContent = `${yaw}°`;
+                drawHUDViewport();
+                draw3DSpatialView();
+            });
+            document.getElementById('slider-pitch').addEventListener('input', (e) => {
+                pitch = parseInt(e.target.value);
+                document.getElementById('label-pitch').textContent = `${pitch}°`;
+                drawHUDViewport();
+                draw3DSpatialView();
+            });
+            document.getElementById('slider-roll').addEventListener('input', (e) => {
+                roll = parseInt(e.target.value);
+                document.getElementById('label-roll').textContent = `${roll}°`;
+                drawHUDViewport();
+                draw3DSpatialView();
+            });
+
+            // Populate visualizers on start
+            drawTapView();
+            drawHUDViewport();
+            draw3DSpatialView();
+            initSSDVisualizer();
+            selectFile('spatialmath');
+
+            // Render math equations
+            renderMath();
+
+            // Run projection ray auto-spin animations
+            requestAnimationFrame(animate);
+        });
+    </script>
+</body>
+</html>

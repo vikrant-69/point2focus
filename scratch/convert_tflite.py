@@ -26,7 +26,7 @@ ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 # ──────────────────────────────────────────────────────────────
 #  Helper: ONNX → TFLite  (via onnx2tf SavedModel + tf.lite)
 # ──────────────────────────────────────────────────────────────
-def onnx_to_tflite(onnx_path: pathlib.Path, tflite_dst: pathlib.Path, tmp_dir: pathlib.Path):
+def onnx_to_tflite(onnx_path: pathlib.Path, tflite_dst: pathlib.Path, tmp_dir: pathlib.Path, **kwargs):
     import tensorflow as tf
     import onnx2tf
 
@@ -36,10 +36,11 @@ def onnx_to_tflite(onnx_path: pathlib.Path, tflite_dst: pathlib.Path, tmp_dir: p
     onnx2tf.convert(
         input_onnx_file_path=str(onnx_path),
         output_folder_path=str(tmp_dir),
-        not_use_onnxsim=True,          # skip onnxsim version check
+        not_use_onnxsim=False,
         output_signaturedefs=True,
         disable_group_convolution=True,
         verbosity="error",
+        **kwargs
     )
 
     print(f"  [tf.lite] Converting SavedModel → {tflite_dst.name} …")
@@ -106,8 +107,12 @@ def export_mobilesam_onnx() -> pathlib.Path:
 
     # Download weights
     weights = PROJECT_DIR / "mobile_sam.pt"
+    if weights.exists() and weights.stat().st_size < 30 * 1024 * 1024:
+        print(f"[SAM]  Existing weights file too small ({weights.stat().st_size/1024/1024:.1f} MB), deleting...")
+        weights.unlink()
+
     if not weights.exists():
-        url = "https://github.com/ChaoningZhang/MobileSAM/raw/master/weights/mobile_sam.pt"
+        url = "https://github.com/ultralytics/assets/releases/download/v0.0.0/mobile_sam.pt"
         print(f"[SAM]  Downloading weights from {url} …")
         urllib.request.urlretrieve(url, weights)
     print(f"[SAM]  Weights: {weights.stat().st_size/1024/1024:.1f} MB")
@@ -171,6 +176,33 @@ def export_mobilesam_onnx() -> pathlib.Path:
             do_constant_folding=True,
         )
     print(f"[SAM]  ONNX saved: {onnx_path} ({onnx_path.stat().st_size/1024/1024:.1f} MB)")
+
+    print("[SAM]  Simplifying ONNX model via onnxsim …")
+    import onnxsim
+    import onnx
+    model_sim, check = onnxsim.simplify(str(onnx_path))
+    assert check, "onnxsim check failed"
+    onnx.save(model_sim, str(onnx_path))
+
+    print("[SAM]  Fixing ConvTranspose kernel_shape attributes …")
+    model = onnx.load(str(onnx_path))
+    initializers = {init.name: init for init in model.graph.initializer}
+    fixed_count = 0
+    for node in model.graph.node:
+        if node.op_type == 'ConvTranspose':
+            has_kernel_shape = any(attr.name == 'kernel_shape' for attr in node.attribute)
+            if not has_kernel_shape:
+                weight_name = node.input[1]
+                if weight_name in initializers:
+                    dims = list(initializers[weight_name].dims)
+                    kernel_shape = dims[2:]
+                    attr = onnx.helper.make_attribute('kernel_shape', kernel_shape)
+                    node.attribute.append(attr)
+                    fixed_count += 1
+    if fixed_count > 0:
+        print(f"[SAM]  Added missing kernel_shape to {fixed_count} ConvTranspose nodes")
+        onnx.save(model, str(onnx_path))
+
     return onnx_path
 
 
@@ -182,7 +214,13 @@ def convert_mobilesam():
 
     onnx_path = export_mobilesam_onnx()
     tmp = SCRIPT_DIR / "sam_tf"
-    onnx_to_tflite(onnx_path, dst, tmp)
+    onnx_to_tflite(
+        onnx_path,
+        dst,
+        tmp,
+        keep_nwc_or_nhwc_or_ndhwc_input_names=["input_image"],
+        keep_shape_absolutely_input_names=["point_coords"]
+    )
 
 
 # ──────────────────────────────────────────────────────────────

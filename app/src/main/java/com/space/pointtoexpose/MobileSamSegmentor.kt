@@ -56,15 +56,25 @@ class MobileSamSegmentor(private val context: Context) {
         resized.getPixels(intValues, 0, 256, 0, 0, 256, 256)
 
         inputImage.rewind()
-        for (i in 0 until 256 * 256) {
-            val pixel = intValues[i]
-            val r = ((pixel shr 16) and 0xFF) / 255.0f
-            val g = ((pixel shr 8) and 0xFF) / 255.0f
-            val b = (pixel and 0xFF) / 255.0f
-            
-            inputImage.putFloat(r)
-            inputImage.putFloat(g)
-            inputImage.putFloat(b)
+        for (y in 0 until 256) {
+            // R channel
+            for (x in 0 until 256) {
+                val pixel = intValues[y * 256 + x]
+                val r = ((pixel shr 16) and 0xFF) / 255.0f
+                inputImage.putFloat(r)
+            }
+            // G channel
+            for (x in 0 until 256) {
+                val pixel = intValues[y * 256 + x]
+                val g = ((pixel shr 8) and 0xFF) / 255.0f
+                inputImage.putFloat(g)
+            }
+            // B channel
+            for (x in 0 until 256) {
+                val pixel = intValues[y * 256 + x]
+                val b = (pixel and 0xFF) / 255.0f
+                inputImage.putFloat(b)
+            }
         }
 
         // 2. Input 1: Point coordinates mapped to 256x256 space [1, 1, 2]
